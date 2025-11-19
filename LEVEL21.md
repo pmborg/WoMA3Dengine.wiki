@@ -17,46 +17,109 @@
 
 | Platform | Entry Function | Description |
 |-----------|----------------|--------------|
-| **Windows** | `int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _In_ LPSTR lpCmdLine, _In_ int nShowCmd)` | Standard Win32 entrypoint. Initializes window, DirectX device, and message loop. |
-| **Linux** | `int main(int argc, char* argv[])` | Console-based entrypoint, uses X11 + OpenGL initialization. |
-| **Android** | `void android_main(android_app* state)` | NativeActivity entrypoint; integrates with Android app lifecycle. |
+| **Windows** | `int WINAPI WinMain(...)` | Standard Win32 entrypoint. |
+| **Linux** | `int main(int argc, char* argv[])` | X11 + OpenGL entrypoint. |
+| **Android** | `void android_main(android_app* state)` | NativeActivity entrypoint. |
 
 All entrypoints converge into the **cross-platform core**:
 
+---
+
+# 🔷 1. Geometry Creation (C++)
+<details>
+<summary><b>Click to expand — CPU-side object creation</b></summary>
+
 ```cpp
-WOMA_APPLICATION_Initialize3D(pContext, Driver);
-
-#if DX_ENGINE_LEVEL >= 21
-// --- DEMO 1: Square model -----------------------------------------------------
-ModelColorVertexType vertex = { 0 };
-CREATE_VERTEXVECTOR_SQUAD_MODEL_OPTIMIZED(SquareColorVertexVector, X, Y, Z); // Step 1: Vertex positions
-
-for (UINT i = 0; i < SquareColorVertexVector.size(); i++)                     // Step 2: Assign colors
 {
-    SquareColorVertexVector[i].r = color;   // Red
-    SquareColorVertexVector[i].g = 0.6f;    // Green
-    SquareColorVertexVector[i].b = 0.6f;    // Blue
-}
+#if DX_ENGINE_LEVEL >= 21 // COLOR SHADER
+	{
+		float X = 4, Y = 4, Z = 0;
+		ModelColorVertexType vertex = {0};
+		CREATE_VERTEXVECTOR_SQUAD_MODEL_OPTIMIZED(SquareColorVertexVector, X,Y,Z);
 
-CREATE_MODEL_IF_NOT_EXCEPTION(m_1stSquare3DColorModel, I_AM_3D, I_HAVE_NO_SHADOWS, I_HAVE_NO_SHADOWS);
-m_1stSquare3DColorModel->LoadColor(pContext, TEXT("m_1stSquare3DColorModel"),
-    m_Driver, SHADER_COLOR, &SquareColorVertexVector, &IndexSquarList);
+		float color;
+		float Start = static_cast<float>(rand()) / (static_cast<float>(RAND_MAX/1));
+		float End   = static_cast<float>(rand()) / (static_cast<float>(RAND_MAX/1));
 
-// --- DEMO 2: Triangle model ---------------------------------------------------
-ModelColorVertexType vertex2 = { 0 };
-CREATE_VERTEXVECTOR_TRIANGLE_MODEL_OPTIMIZED(TriangleColorVertexVector, X, Y, Z);
-for (UINT j = 0; j < TriangleColorVertexVector.size(); j++)
-{
-    TriangleColorVertexVector[j].r = 0.0f;
-    TriangleColorVertexVector[j].g = 1.0f;
-    TriangleColorVertexVector[j].b = 0.0f;
-}
+		for (UINT i = 0; i < SquareColorVertexVector.size(); i++)
+		{
+			if (i == 0 || i == 3)
+				color = End;
+			else
+				color = Start;
 
-CREATE_MODEL_IF_NOT_EXCEPTION(m_1stTriangle3DColorModel, I_AM_3D, I_HAVE_NO_SHADOWS, I_HAVE_NO_SHADOWS);
-m_1stTriangle3DColorModel->LoadColor(pContext, TEXT("m_1stTriangle3DColorModel"),
-    m_Driver, SHADER_COLOR, &TriangleColorVertexVector, &IndexTriangleList);
+			SquareColorVertexVector[i].r = color;
+			SquareColorVertexVector[i].g = color;
+			SquareColorVertexVector[i].b = 0.6f;
+		}
+
+		CREATE_MODEL_IF_NOT_EXCEPTION(m_1stSquare3DColorModel, I_AM_3D, I_HAVE_NO_SHADOWS, I_HAVE_NO_SHADOWS);
+		ASSERT(m_1stSquare3DColorModel->LoadColor(pContext, TEXT("m_1stSquare3DColorModel"),
+			m_Driver, SHADER_COLOR, &SquareColorVertexVector, &IndexSquarList));
+	}
 #endif
+
+	{
+		float X = 1, Y = 1, Z = 1;
+		ModelColorVertexType vertex = {0};
+		CREATE_VERTEXVECTOR_TRIANGLE_MODEL_OPTIMIZED(TriangleColorVertexVector, X, Y, Z);
+
+		for (UINT i = 0; i < TriangleColorVertexVector.size(); i++)
+		{
+			TriangleColorVertexVector[i].r = 0.0f;
+			TriangleColorVertexVector[i].b = 0.0f;
+			TriangleColorVertexVector[i].g = 1.0f;
+		}
+
+		CREATE_MODEL_IF_NOT_EXCEPTION(m_1stTriangle3DColorModel, I_AM_3D, I_HAVE_NO_SHADOWS, I_HAVE_NO_SHADOWS);
+		ASSERT(m_1stTriangle3DColorModel->LoadColor(pContext, TEXT("m_1stTriangle3DColorModel"),
+			m_Driver, SHADER_COLOR, &TriangleColorVertexVector, &IndexTriangleList));
+	}
+}
 ```
+</details>
+
+---
+
+# 🔷 2. Object Rendering (C++)
+<details>
+<summary><b>Click to expand — CPU-side render logic</b></summary>
+
+```cpp
+{
+#if defined ROTATE_SQUARE
+	m_1stSquare3DColorModel->translation(0, -3, 0);
+	m_1stSquare3DColorModel->rotateY(rY);
+#endif
+
+	m_1stSquare3DColorModel->Render(pContext);
+
+	m_1stTriangle3DColorModel->translation(0, 6, -3);
+	m_1stTriangle3DColorModel->Render(pContext);
+}
+```
+
+</details>
+
+---
+
+# 🎨 3. Pixel Shader (HLSL)
+<details>
+<summary><b>Click to expand — 021Color.hlsl</b></summary>
+
+```hlsl
+// --------------------------------------------------------------------------------------------
+// Filename: 021Color.hlsl
+// --------------------------------------------------------------------------------------------
+...
+float4 PS_Main(PSIn input) : SV_TARGET
+{
+    return input.color;
+}
+```
+
+</details>
+
 
 <hr>
 
