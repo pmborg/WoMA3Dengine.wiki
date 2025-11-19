@@ -1,6 +1,10 @@
 # |-- LEVEL21 --|  
 ### 🎯 Engine Hot Path Flow – *First 3D Color Models on Screen*
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/pmborg/WoMA3Dengine/refs/heads/main/Image_Tutorial_Snapshot/DXEngine_021.png">
+</p>
+
 ---
 
 ## 🧭 Table of Contents
