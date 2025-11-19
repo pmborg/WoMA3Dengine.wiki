@@ -2,6 +2,7 @@
 
 - [🏠 Home](./Home)
 - [LEVEL21 – First 3D Color Models](./LEVEL21)
+- [LEVEL23 – Advanced Texture Sampling](./LEVEL23)
 - [LEVEL30 – Texture Mapping](./LEVEL30)
 - [LEVEL50 – Terrain Rendering](./LEVEL50)
 - [LEVEL99 – Multi-Monitor + Threads](./LEVEL99)
